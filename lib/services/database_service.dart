@@ -8,6 +8,7 @@ import '../models/review_model.dart';
 import '../models/analytics_model.dart';
 import '../models/user_model.dart';
 import '../models/waiting_list_model.dart';
+import '../models/time_slot_request_model.dart';
 
 class DatabaseService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -1041,5 +1042,321 @@ class DatabaseService {
     }
     
     return dates.reversed.toList();
+  }
+
+  // ==================== RESCHEDULING OPERATIONS ====================
+
+  // Reschedule booking to different time slot
+  Future<void> rescheduleBooking(String bookingId, String newTimeSlotId, String newDate, String newStartTime, String newEndTime) async {
+    try {
+      // Get original booking details
+      DocumentSnapshot bookingDoc = await _firestore.collection('bookings').doc(bookingId).get();
+      if (!bookingDoc.exists) {
+        throw 'Booking not found';
+      }
+
+      BookingModel originalBooking = BookingModel.fromFirestore(bookingDoc.data() as Map<String, dynamic>);
+
+      // Check if new time slot is available
+      TimeSlotModel? newTimeSlot = await getTimeSlotById(newTimeSlotId);
+      if (newTimeSlot == null) {
+        throw 'New time slot not found';
+      }
+
+      if (newTimeSlot.isFullyBooked) {
+        throw 'New time slot is fully booked';
+      }
+
+      // Start a batch write
+      WriteBatch batch = _firestore.batch();
+
+      // Update original time slot - decrease current bookings
+      DocumentReference originalTimeSlotRef = _firestore.collection('timeSlots').doc(originalBooking.timeSlotId);
+      batch.update(originalTimeSlotRef, {
+        'currentBookings': FieldValue.increment(-1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Update new time slot - increase current bookings
+      DocumentReference newTimeSlotRef = _firestore.collection('timeSlots').doc(newTimeSlotId);
+      batch.update(newTimeSlotRef, {
+        'currentBookings': FieldValue.increment(1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Update booking with new details
+      Map<String, dynamic> updateData = {
+        'timeSlotId': newTimeSlotId,
+        'date': newDate,
+        'startTime': newStartTime,
+        'endTime': newEndTime,
+        'updatedAt': FieldValue.serverTimestamp(),
+        'rescheduledAt': FieldValue.serverTimestamp(),
+        'rescheduledBy': 'barber', // Track who rescheduled
+      };
+
+      // Update main bookings collection
+      DocumentReference mainBookingRef = _firestore.collection('bookings').doc(bookingId);
+      batch.update(mainBookingRef, updateData);
+
+      // Update user's booking subcollection
+      DocumentReference userBookingRef = _firestore
+          .collection('users')
+          .doc(originalBooking.userId)
+          .collection('bookings')
+          .doc(bookingId);
+      batch.update(userBookingRef, updateData);
+
+      // Update barber's booking subcollection
+      DocumentReference barberBookingRef = _firestore
+          .collection('barbers')
+          .doc(originalBooking.barberId)
+          .collection('bookings')
+          .doc(bookingId);
+      batch.update(barberBookingRef, updateData);
+
+      // Commit the batch
+      await batch.commit();
+    } catch (e) {
+      throw 'Error rescheduling booking: $e';
+    }
+  }
+
+  // Get available time slots for rescheduling
+  Future<List<TimeSlotModel>> getAvailableTimeSlotsForRescheduling(String barberId, String date) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection('timeSlots')
+          .where('barberId', isEqualTo: barberId)
+          .where('date', isEqualTo: date)
+          .where('isAvailable', isEqualTo: true)
+          .orderBy('startTime')
+          .get();
+
+      return snapshot.docs
+          .map((doc) => TimeSlotModel.fromFirestore(doc.data() as Map<String, dynamic>))
+          .where((slot) => slot.hasAvailableSlots)
+          .toList();
+    } catch (e) {
+      throw 'Error fetching available time slots for rescheduling: $e';
+    }
+  }
+
+  // Get time slot by ID
+  Future<TimeSlotModel?> getTimeSlotById(String timeSlotId) async {
+    try {
+      DocumentSnapshot doc = await _firestore.collection('timeSlots').doc(timeSlotId).get();
+      if (doc.exists) {
+        return TimeSlotModel.fromFirestore(doc.data() as Map<String, dynamic>);
+      }
+      return null;
+    } catch (e) {
+      throw 'Error fetching time slot: $e';
+    }
+  }
+
+  // Get bookings that can be rescheduled (pending or confirmed)
+  Future<List<BookingModel>> getReschedulableBookings(String barberId) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection('bookings')
+          .where('barberId', isEqualTo: barberId)
+          .where('status', whereIn: ['pending', 'confirmed'])
+          .orderBy('date')
+          .orderBy('startTime')
+          .get();
+
+      return snapshot.docs
+          .map((doc) => BookingModel.fromFirestore(doc.data() as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw 'Error fetching reschedulable bookings: $e';
+    }
+  }
+
+  // ==================== TIME SLOT REQUEST OPERATIONS ====================
+
+  // Create time slot request
+  Future<void> createTimeSlotRequest(TimeSlotRequestModel request) async {
+    try {
+      await _firestore.collection('timeSlotRequests').doc(request.id).set(request.toFirestore());
+    } catch (e) {
+      throw 'Error creating time slot request: $e';
+    }
+  }
+
+  // Get time slot requests by barber
+  Future<List<TimeSlotRequestModel>> getTimeSlotRequestsByBarber(String barberId) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection('timeSlotRequests')
+          .where('barberId', isEqualTo: barberId)
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      return snapshot.docs
+          .map((doc) => TimeSlotRequestModel.fromFirestore(doc.data() as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw 'Error fetching time slot requests: $e';
+    }
+  }
+
+  // Get time slot requests by user
+  Future<List<TimeSlotRequestModel>> getTimeSlotRequestsByUser(String userId) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection('timeSlotRequests')
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      return snapshot.docs
+          .map((doc) => TimeSlotRequestModel.fromFirestore(doc.data() as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw 'Error fetching user time slot requests: $e';
+    }
+  }
+
+  // Update time slot request status
+  Future<void> updateTimeSlotRequestStatus(String requestId, TimeSlotRequestStatus status, {String? barberNotes}) async {
+    try {
+      // Get the request details first
+      TimeSlotRequestModel? request = await getTimeSlotRequestById(requestId);
+      if (request == null) {
+        throw 'Time slot request not found';
+      }
+
+      Map<String, dynamic> updateData = {
+        'status': status == TimeSlotRequestStatus.approved ? 'approved' : 
+                 status == TimeSlotRequestStatus.rejected ? 'rejected' : 
+                 status == TimeSlotRequestStatus.expired ? 'expired' : 'pending',
+        'respondedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      if (barberNotes != null) {
+        updateData['barberNotes'] = barberNotes;
+      }
+
+      // If approved, update the booking with new time slot
+      if (status == TimeSlotRequestStatus.approved) {
+        await _updateBookingWithNewTimeSlot(request);
+      }
+
+      await _firestore.collection('timeSlotRequests').doc(requestId).update(updateData);
+    } catch (e) {
+      throw 'Error updating time slot request status: $e';
+    }
+  }
+
+  // Update booking with new time slot when request is approved
+  Future<void> _updateBookingWithNewTimeSlot(TimeSlotRequestModel request) async {
+    try {
+      // Start a batch write for atomic operations
+      WriteBatch batch = _firestore.batch();
+
+      // Find the user's booking that matches this request
+      QuerySnapshot userBookings = await _firestore
+          .collection('users')
+          .doc(request.userId)
+          .collection('bookings')
+          .where('barberId', isEqualTo: request.barberId)
+          .where('serviceId', isEqualTo: request.serviceId)
+          .where('date', isEqualTo: request.date)
+          .get();
+
+      if (userBookings.docs.isEmpty) {
+        throw 'User booking not found';
+      }
+
+      DocumentSnapshot userBookingDoc = userBookings.docs.first;
+      Map<String, dynamic> userBookingData = userBookingDoc.data() as Map<String, dynamic>;
+      String originalTimeSlotId = userBookingData['timeSlotId'];
+      String bookingId = userBookingDoc.id;
+
+      // Update original time slot - decrease current bookings
+      DocumentReference originalTimeSlotRef = _firestore.collection('timeSlots').doc(originalTimeSlotId);
+      batch.update(originalTimeSlotRef, {
+        'currentBookings': FieldValue.increment(-1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Update new time slot - increase current bookings
+      DocumentReference newTimeSlotRef = _firestore.collection('timeSlots').doc(request.requestedTimeSlotId);
+      batch.update(newTimeSlotRef, {
+        'currentBookings': FieldValue.increment(1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Update booking data
+      Map<String, dynamic> bookingUpdateData = {
+        'timeSlotId': request.requestedTimeSlotId,
+        'startTime': request.startTime,
+        'endTime': request.endTime,
+        'updatedAt': FieldValue.serverTimestamp(),
+        'rescheduledAt': FieldValue.serverTimestamp(),
+        'rescheduledBy': 'barber',
+      };
+
+      // Update main bookings collection
+      DocumentReference mainBookingRef = _firestore.collection('bookings').doc(bookingId);
+      batch.update(mainBookingRef, bookingUpdateData);
+
+      // Update user's booking subcollection
+      DocumentReference userBookingRef = _firestore
+          .collection('users')
+          .doc(request.userId)
+          .collection('bookings')
+          .doc(bookingId);
+      batch.update(userBookingRef, bookingUpdateData);
+
+      // Update barber's booking subcollection
+      DocumentReference barberBookingRef = _firestore
+          .collection('barbers')
+          .doc(request.barberId)
+          .collection('bookings')
+          .doc(bookingId);
+      batch.update(barberBookingRef, bookingUpdateData);
+
+      // Commit the batch
+      await batch.commit();
+    } catch (e) {
+      throw 'Error updating booking with new time slot: $e';
+    }
+  }
+
+  // Get available time slots for a specific barber and date
+  Future<List<TimeSlotModel>> getAvailableTimeSlotsForRequest(String barberId, String date) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection('timeSlots')
+          .where('barberId', isEqualTo: barberId)
+          .where('date', isEqualTo: date)
+          .where('isAvailable', isEqualTo: true)
+          .orderBy('startTime')
+          .get();
+
+      return snapshot.docs
+          .map((doc) => TimeSlotModel.fromFirestore(doc.data() as Map<String, dynamic>))
+          .where((slot) => slot.hasAvailableSlots)
+          .toList();
+    } catch (e) {
+      throw 'Error fetching available time slots for request: $e';
+    }
+  }
+
+  // Get time slot request by ID
+  Future<TimeSlotRequestModel?> getTimeSlotRequestById(String requestId) async {
+    try {
+      DocumentSnapshot doc = await _firestore.collection('timeSlotRequests').doc(requestId).get();
+      if (doc.exists) {
+        return TimeSlotRequestModel.fromFirestore(doc.data() as Map<String, dynamic>);
+      }
+      return null;
+    } catch (e) {
+      throw 'Error fetching time slot request: $e';
+    }
   }
 }

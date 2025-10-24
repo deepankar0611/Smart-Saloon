@@ -227,7 +227,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     children: [
                       _buildFilterChip('all', 'All'),
                       const SizedBox(width: 8),
-                      _buildFilterChip('user', 'Users'),
+                      _buildFilterChip('customer', 'Users'),
                       const SizedBox(width: 8),
                       _buildFilterChip('barber', 'Barbers'),
                       const SizedBox(width: 8),
@@ -386,7 +386,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     List<PopupMenuEntry<String>> items = [];
 
                     // Role management options
-                    if (user['userType'] == 'user') {
+                    if (user['userType'] == 'customer') {
                       items.add(const PopupMenuItem(
                         value: 'upgrade_to_barber',
                         child: Row(
@@ -498,6 +498,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         color = Colors.green;
         text = 'Barber';
         break;
+      case 'customer':
+        color = Colors.grey;
+        text = 'User';
+        break;
       default:
         color = Colors.grey;
         text = 'User';
@@ -530,6 +534,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         return Colors.blue;
       case 'barber':
         return Colors.green;
+      case 'customer':
+        return Colors.grey;
       default:
         return Colors.grey;
     }

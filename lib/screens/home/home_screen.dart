@@ -10,6 +10,8 @@ import '../../models/waiting_list_model.dart';
 import 'barber_list_screen.dart';
 import 'booking_history_screen.dart';
 import 'offered_slots_screen.dart';
+import 'time_slot_request_screen.dart';
+import 'time_slot_request_selection_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -70,6 +72,15 @@ class _HomeScreenState extends State<HomeScreen> {
       // Silently handle error for notification count
       print('Error loading offered slots count: $e');
     }
+  }
+
+  Future<void> _navigateToTimeSlotRequest() async {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TimeSlotRequestSelectionScreen(),
+      ),
+    );
   }
 
   Future<void> _navigateToOfferedSlots() async {
@@ -334,6 +345,23 @@ class _HomeScreenState extends State<HomeScreen> {
                             );
                           },
                         ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildActionCard(
+                          'Request Time Slot',
+                          Icons.request_page,
+                          Colors.purple,
+                          () => _navigateToTimeSlotRequest(),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Container(), // Empty for spacing
                       ),
                     ],
                   ),

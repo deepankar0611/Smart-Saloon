@@ -6,6 +6,7 @@ import '../../models/service_model.dart';
 import '../../models/time_slot_model.dart';
 import '../../models/booking_model.dart';
 import 'join_waiting_list_screen.dart';
+import 'time_slot_request_screen.dart';
 
 class BookingScreen extends StatefulWidget {
   final BarberModel barber;
@@ -105,6 +106,18 @@ class _BookingScreenState extends State<BookingScreen> {
         });
       }
     }
+  }
+
+  Future<void> _requestTimeSlot() async {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TimeSlotRequestScreen(
+          barber: widget.barber,
+          service: widget.service,
+        ),
+      ),
+    );
   }
 
   Future<void> _joinWaitingList() async {
@@ -359,14 +372,32 @@ class _BookingScreenState extends State<BookingScreen> {
                   style: TextStyle(color: Colors.grey),
                 ),
                 const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: () => _joinWaitingList(),
-                  icon: const Icon(Icons.schedule),
-                  label: const Text('Join Waiting List'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange,
-                    foregroundColor: Colors.white,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => _requestTimeSlot(),
+                        icon: const Icon(Icons.request_page),
+                        label: const Text('Request Slot'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF667eea),
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => _joinWaitingList(),
+                        icon: const Icon(Icons.schedule),
+                        label: const Text('Join Waitlist'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.orange,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

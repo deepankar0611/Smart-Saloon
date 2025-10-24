@@ -26,6 +26,8 @@ class BookingModel {
   final DateTime? reassignmentRequestedAt;
   final bool? reassignmentApproved;
   final String? reassignedTo;
+  final DateTime? rescheduledAt;
+  final String? rescheduledBy;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final DateTime? confirmedAt;
@@ -51,6 +53,8 @@ class BookingModel {
     this.reassignmentRequestedAt,
     this.reassignmentApproved = false,
     this.reassignedTo,
+    this.rescheduledAt,
+    this.rescheduledBy,
     this.createdAt,
     this.updatedAt,
     this.confirmedAt,
@@ -78,6 +82,8 @@ class BookingModel {
       reassignmentRequestedAt: data['reassignmentRequestedAt']?.toDate(),
       reassignmentApproved: data['reassignmentApproved'] ?? false,
       reassignedTo: data['reassignedTo'],
+      rescheduledAt: data['rescheduledAt']?.toDate(),
+      rescheduledBy: data['rescheduledBy'],
       createdAt: data['createdAt']?.toDate(),
       updatedAt: data['updatedAt']?.toDate(),
       confirmedAt: data['confirmedAt']?.toDate(),
@@ -132,6 +138,8 @@ class BookingModel {
       'reassignmentRequestedAt': reassignmentRequestedAt != null ? Timestamp.fromDate(reassignmentRequestedAt!) : null,
       'reassignmentApproved': reassignmentApproved,
       'reassignedTo': reassignedTo,
+      'rescheduledAt': rescheduledAt != null ? Timestamp.fromDate(rescheduledAt!) : null,
+      'rescheduledBy': rescheduledBy,
       'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
       'confirmedAt': confirmedAt != null ? Timestamp.fromDate(confirmedAt!) : null,
@@ -159,6 +167,8 @@ class BookingModel {
     DateTime? reassignmentRequestedAt,
     bool? reassignmentApproved,
     String? reassignedTo,
+    DateTime? rescheduledAt,
+    String? rescheduledBy,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? confirmedAt,
@@ -184,6 +194,8 @@ class BookingModel {
       reassignmentRequestedAt: reassignmentRequestedAt ?? this.reassignmentRequestedAt,
       reassignmentApproved: reassignmentApproved ?? this.reassignmentApproved,
       reassignedTo: reassignedTo ?? this.reassignedTo,
+      rescheduledAt: rescheduledAt ?? this.rescheduledAt,
+      rescheduledBy: rescheduledBy ?? this.rescheduledBy,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       confirmedAt: confirmedAt ?? this.confirmedAt,

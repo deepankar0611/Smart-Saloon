@@ -5,8 +5,9 @@ import '../../models/booking_model.dart';
 import '../../models/barber_model.dart';
 import '../../models/service_model.dart';
 import 'review_screen.dart';
-import 'slot_reassignment_screen.dart';
 import 'offered_slots_screen.dart';
+import 'time_slot_request_selection_screen.dart';
+import 'time_slot_request_screen.dart';
 
 class BookingHistoryScreen extends StatefulWidget {
   const BookingHistoryScreen({super.key});
@@ -145,6 +146,19 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
     }
   }
 
+  Future<void> _navigateToTimeSlotRequest(BookingModel booking) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TimeSlotRequestScreen(
+          booking: booking,
+        ),
+      ),
+    );
+    // Refresh bookings after returning from time slot request
+    _loadBookings();
+  }
+
   Future<void> _navigateToOfferedSlots() async {
     try {
       final user = FirebaseAuth.instance.currentUser;
@@ -163,28 +177,6 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error loading offered slots: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _requestSlotReassignment(BookingModel booking) async {
-    try {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => SlotReassignmentScreen(booking: booking),
-        ),
-      );
-      // Refresh bookings after returning from reassignment request
-      _loadBookings();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading reassignment screen: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -299,6 +291,35 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
             ),
             const SizedBox(height: 8),
 
+            // Rescheduling indicator
+            if (booking.rescheduledAt != null) ...[
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.blue[50],
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.blue[200]!),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.schedule, size: 16, color: Colors.blue),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Time slot changed by barber',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.blue,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+
             // Price
             Row(
               children: [
@@ -351,12 +372,12 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => _requestSlotReassignment(booking),
-                      icon: const Icon(Icons.swap_horiz, size: 16),
-                      label: const Text('Request Reassignment'),
+                      onPressed: () => _navigateToTimeSlotRequest(booking),
+                      icon: const Icon(Icons.request_page, size: 16),
+                      label: const Text('Request New Time Slot'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.orange,
-                        side: const BorderSide(color: Colors.orange),
+                        foregroundColor: Colors.purple,
+                        side: const BorderSide(color: Colors.purple),
                       ),
                     ),
                   ),

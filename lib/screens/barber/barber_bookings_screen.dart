@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/database_service.dart';
 import '../../models/booking_model.dart';
 import '../../models/service_model.dart';
+import 'reschedule_booking_screen.dart';
 
 class BarberBookingsScreen extends StatefulWidget {
   const BarberBookingsScreen({super.key});
@@ -84,6 +85,38 @@ class _BarberBookingsScreenState extends State<BarberBookingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error updating booking: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _rescheduleBooking(BookingModel booking) async {
+    try {
+      final result = await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => RescheduleBookingScreen(booking: booking),
+        ),
+      );
+      
+      if (result == true) {
+        _loadData(); // Reload data after successful rescheduling
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Booking rescheduled successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error rescheduling booking: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -349,56 +382,90 @@ class _BarberBookingsScreenState extends State<BarberBookingsScreen> {
   Widget _buildActionButtons(BookingModel booking) {
     switch (booking.status) {
       case BookingStatus.pending:
-        return Row(
+        return Column(
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _updateBookingStatus(booking, BookingStatus.confirmed),
-                icon: const Icon(Icons.check, size: 16),
-                label: const Text('Confirm'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.blue,
-                  side: const BorderSide(color: Colors.blue),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _updateBookingStatus(booking, BookingStatus.confirmed),
+                    icon: const Icon(Icons.check, size: 16),
+                    label: const Text('Confirm'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.blue,
+                      side: const BorderSide(color: Colors.blue),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _updateBookingStatus(booking, BookingStatus.cancelled),
+                    icon: const Icon(Icons.cancel, size: 16),
+                    label: const Text('Cancel'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      side: const BorderSide(color: Colors.red),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () => _updateBookingStatus(booking, BookingStatus.cancelled),
-                icon: const Icon(Icons.cancel, size: 16),
-                label: const Text('Cancel'),
+                onPressed: () => _rescheduleBooking(booking),
+                icon: const Icon(Icons.schedule, size: 16),
+                label: const Text('Reschedule'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red),
+                  foregroundColor: const Color(0xFF2C3E50),
+                  side: const BorderSide(color: Color(0xFF2C3E50)),
                 ),
               ),
             ),
           ],
         );
       case BookingStatus.confirmed:
-        return Row(
+        return Column(
           children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: () => _updateBookingStatus(booking, BookingStatus.completed),
-                icon: const Icon(Icons.check_circle, size: 16),
-                label: const Text('Mark Complete'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => _updateBookingStatus(booking, BookingStatus.completed),
+                    icon: const Icon(Icons.check_circle, size: 16),
+                    label: const Text('Mark Complete'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _updateBookingStatus(booking, BookingStatus.cancelled),
+                    icon: const Icon(Icons.cancel, size: 16),
+                    label: const Text('Cancel'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      side: const BorderSide(color: Colors.red),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () => _updateBookingStatus(booking, BookingStatus.cancelled),
-                icon: const Icon(Icons.cancel, size: 16),
-                label: const Text('Cancel'),
+                onPressed: () => _rescheduleBooking(booking),
+                icon: const Icon(Icons.schedule, size: 16),
+                label: const Text('Reschedule'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red),
+                  foregroundColor: const Color(0xFF2C3E50),
+                  side: const BorderSide(color: Color(0xFF2C3E50)),
                 ),
               ),
             ),

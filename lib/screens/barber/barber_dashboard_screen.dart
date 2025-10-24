@@ -10,6 +10,7 @@ import 'barber_time_slots_screen.dart';
 import 'barber_bookings_screen.dart';
 import 'barber_reviews_screen.dart';
 import 'reassignment_requests_screen.dart';
+import 'time_slot_requests_screen.dart';
 
 class BarberDashboardScreen extends StatefulWidget {
   const BarberDashboardScreen({super.key});
@@ -370,7 +371,19 @@ class _BarberDashboardScreenState extends State<BarberDashboardScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Container(), // Empty container for spacing
+              child: _buildActionCard(
+                'Time Slot Requests',
+                Icons.request_page,
+                Colors.teal,
+                () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const TimeSlotRequestsScreen()),
+                  );
+                  // Refresh data when returning from time slot requests screen
+                  _loadData();
+                },
+              ),
             ),
           ],
         ),
